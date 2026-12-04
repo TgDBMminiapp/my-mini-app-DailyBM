@@ -34,7 +34,7 @@
 const BackupManager = {
     APP_ID: 'dailybookimix',
     FORMAT_VERSION: 1,
-    APP_VERSION: '10.0',
+    APP_VERSION: '10.27',
     MAX_FILE_BYTES: 10 * 1024 * 1024,
 
     _busy: false,
