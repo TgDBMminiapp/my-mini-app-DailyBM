@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="winter">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -16,9 +16,14 @@
     <!-- Fonts are optional: the stylesheet has system-font fallbacks, so a slow or blocked request never delays first paint. -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Syne:wght@700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Syne:wght@700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/styles.css?v=10.0">
+    <link rel="stylesheet" href="css/styles.css?v=10.27">
+    <link rel="stylesheet" href="css/winter.css?v=10.27">
 </head>
 <body>
+
+<!-- v10.27 winter layer: decorative only (see css/winter.css). Remove these two nodes and class="winter" on <html> to switch it off. -->
+<div class="winter-glow" aria-hidden="true"></div>
+<div class="winter-fx" aria-hidden="true"><i class="w-far"><b></b></i><i class="w-mid"><b></b></i><i class="w-near"><b></b></i></div>
 
 <!-- ══════════════ ENCRYPTION LOCK SCREEN (v7 — see AUTH ARCHITECTURE comment) ══════════════
      v7 shows a real, interactive screen ONLY in the two cases that genuinely require
@@ -693,17 +698,18 @@
 </div>
 
 
-<script src="js/util.js?v=10.0"></script>
-<script src="js/tg-platform.js?v=10.0"></script>
-<script src="js/encryption.js?v=10.0"></script>
-<script src="js/storage.js?v=10.0"></script>
-<script src="js/translations.js?v=10.0"></script>
-<script src="js/action-log.js?v=10.0"></script>
-<script src="js/task-manager.js?v=10.0"></script>
-<script src="js/diary.js?v=10.0"></script>
-<script src="js/sidebar.js?v=10.0"></script>
-<script src="js/achievements.js?v=10.0"></script>
-<script src="js/backup.js?v=10.0"></script>
-<script src="js/boot.js?v=10.0"></script>
+<script src="js/util.js?v=10.27"></script>
+<script src="js/tg-platform.js?v=10.27"></script>
+<script src="js/encryption.js?v=10.27"></script>
+<script src="js/storage.js?v=10.27"></script>
+<script src="js/translations.js?v=10.27"></script>
+<script src="js/action-log.js?v=10.27"></script>
+<script src="js/task-manager.js?v=10.27"></script>
+<script src="js/diary.js?v=10.27"></script>
+<script src="js/sidebar.js?v=10.27"></script>
+<script src="js/achievements.js?v=10.27"></script>
+<script src="js/backup.js?v=10.27"></script>
+<script src="js/boot.js?v=10.27"></script>
+<script src="js/winter.js?v=10.27"></script>
 </body>
 </html>
