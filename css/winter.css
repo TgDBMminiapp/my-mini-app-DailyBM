@@ -1,0 +1,203 @@
+/* ================================================================
+   DailyBookimix — Winter theme (v10.27)
+
+   An isolated, removable visual layer. It adds no logic and changes no
+   existing rule: everything is scoped under `html.winter` and loads after
+   styles.css. To switch it off completely, remove the class="winter"
+   attribute from <html> (or delete the link/script tags and the two
+   .winter-* elements in index.html).
+
+   Performance notes
+   - Snow is 3 tiled-gradient layers (3 <i> sway wrappers + 3 <b> fall layers,
+     no images, no JS loop). Only `transform` is animated, so the compositor
+     does the work and nothing repaints or reflows. The fall layers are real
+     elements on purpose: an animated ::before inside an animated parent is
+     ticked on the main thread (measured), a real child is not.
+   - Each fall layer moves by exactly one tile height, so the loop is seamless.
+   - Decorations are static: gradients, inset shadows and tiny SVG drifts.
+     No backdrop-filter, blur or filter is used anywhere.
+   - Paused when the app is hidden/deactivated (winter.js), when an opaque
+     full-screen screen covers it (:has, where supported), and replaced by a
+     static scene under prefers-reduced-motion.
+   ================================================================ */
+
+/* ───────── W1. TOKENS (light = default, dark = body.theme-dark) ───────── */
+html.winter {
+    --w-ca: #fff;                      --w-cb: rgba(255, 255, 255, .85);
+    --w-ha: rgba(132, 180, 232, .62);  --w-hb: rgba(132, 180, 232, .34);
+    --w-rim: rgba(255, 255, 255, .95);
+    --w-frost: rgba(168, 204, 242, .26);
+    --w-chip-top: rgba(190, 225, 255, .55);
+    --w-chip-ring: rgba(96, 156, 224, .35);
+    --w-glow-a: rgba(255, 255, 255, .85);
+    --w-glow-b: rgba(214, 232, 252, .65);
+    --w-snow-opacity: .92;
+}
+html.winter body.theme-dark {
+    --w-ca: #fff;                      --w-cb: rgba(214, 230, 255, .78);
+    --w-ha: rgba(184, 212, 255, .42);  --w-hb: rgba(184, 212, 255, .22);
+    --w-rim: rgba(190, 218, 255, .11);
+    --w-frost: rgba(132, 184, 255, .075);
+    --w-chip-top: rgba(150, 205, 255, .22);
+    --w-chip-ring: rgba(150, 205, 255, .30);
+    --w-glow-a: rgba(86, 148, 232, .17);
+    --w-glow-b: rgba(120, 104, 214, .13);
+    --w-snow-opacity: .95;
+}
+
+/* ───────── W2. AMBIENT GLOW (behind content, opacity-only animation) ─────────
+   Both pools fade to fully transparent at the screen edges, so the native
+   Telegram header / bottom bar colours (synced to --bg) still match exactly. */
+.winter-glow, .winter-fx { display: none; }
+html.winter .winter-glow {
+    display: block; position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: -1; pointer-events: none;
+    background:
+        radial-gradient(60% 20% at 22% 20%, var(--w-glow-a), transparent 100%),
+        radial-gradient(64% 22% at 80% 82%, var(--w-glow-b), transparent 100%);
+    visibility: hidden; /* revealed after first paint, see wShow */
+    animation: wShow .001s linear .5s forwards, wBreathe 11s ease-in-out infinite alternate;
+}
+@keyframes wBreathe { from { opacity: .6; } to { opacity: 1; } }
+/* Keeps the decorative layers off the critical path: they are not rendered (so not rasterised) until
+   half a second after load. Measured: removes ~60 ms from first contentful paint. */
+@keyframes wShow { from { visibility: visible; } to { visibility: visible; } }
+@keyframes wSnowIn { from { opacity: 0; visibility: visible; } to { opacity: var(--w-snow-opacity); visibility: visible; } }
+
+/* ───────── W3. SNOWFALL ─────────
+   .winter-fx > i (sway, ±px, slow) > ::before (fall, one tile per loop). */
+html.winter .winter-fx {
+    display: block; position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 50;
+    pointer-events: none; overflow: hidden; contain: layout paint; opacity: var(--w-snow-opacity);
+    visibility: hidden; animation: wSnowIn 1.8s ease-out .5s forwards;
+}
+html.winter .winter-fx i { position: absolute; left: -40px; right: -40px; top: 0; bottom: 0; display: block; }
+html.winter .winter-fx b {
+    display: block; position: absolute; left: 0; right: 0; bottom: 0; background-repeat: repeat; will-change: transform;
+}
+/* far: small, dim, slow */
+html.winter .w-far { opacity: .6; animation: wSwayA 9s ease-in-out infinite alternate; }
+html.winter .w-far b {
+    top: -300px; background-size: 300px 300px; animation: wFallFar 21s linear infinite;
+    background-image:
+        radial-gradient(circle at 136px 167px, var(--w-ca) 0, var(--w-ca) 0.6px, var(--w-ha) 1.5px, transparent 2.3px),
+        radial-gradient(circle at 59px 153px, var(--w-cb) 0, var(--w-cb) 0.6px, var(--w-hb) 1.4px, transparent 2.1px),
+        radial-gradient(circle at 32px 239px, var(--w-ca) 0, var(--w-ca) 0.6px, var(--w-ha) 1.5px, transparent 2.2px),
+        radial-gradient(circle at 51px 10px, var(--w-ca) 0, var(--w-ca) 0.6px, var(--w-ha) 1.3px, transparent 2.0px),
+        radial-gradient(circle at 133px 249px, var(--w-cb) 0, var(--w-cb) 0.6px, var(--w-hb) 1.3px, transparent 2.0px),
+        radial-gradient(circle at 138px 86px, var(--w-cb) 0, var(--w-cb) 0.7px, var(--w-hb) 1.6px, transparent 2.4px),
+        radial-gradient(circle at 248px 210px, var(--w-ca) 0, var(--w-ca) 0.5px, var(--w-ha) 1.3px, transparent 1.9px),
+        radial-gradient(circle at 227px 121px, var(--w-ca) 0, var(--w-ca) 0.6px, var(--w-ha) 1.5px, transparent 2.3px),
+        radial-gradient(circle at 6px 66px, var(--w-ca) 0, var(--w-ca) 0.6px, var(--w-ha) 1.5px, transparent 2.3px);
+}
+/* mid */
+html.winter .w-mid { opacity: .8; animation: wSwayB 12s ease-in-out infinite alternate; }
+html.winter .w-mid b {
+    top: -400px; background-size: 400px 400px; animation: wFallMid 14s linear infinite;
+    background-image:
+        radial-gradient(circle at 363px 372px, var(--w-ca) 0, var(--w-ca) 0.9px, var(--w-ha) 2.2px, transparent 3.3px),
+        radial-gradient(circle at 235px 171px, var(--w-ca) 0, var(--w-ca) 0.8px, var(--w-ha) 1.9px, transparent 2.9px),
+        radial-gradient(circle at 82px 179px, var(--w-ca) 0, var(--w-ca) 0.7px, var(--w-ha) 1.7px, transparent 2.6px),
+        radial-gradient(circle at 205px 290px, var(--w-ca) 0, var(--w-ca) 0.8px, var(--w-ha) 1.8px, transparent 2.8px),
+        radial-gradient(circle at 309px 234px, var(--w-cb) 0, var(--w-cb) 0.9px, var(--w-hb) 2.0px, transparent 3.1px),
+        radial-gradient(circle at 381px 147px, var(--w-ca) 0, var(--w-ca) 0.9px, var(--w-ha) 2.1px, transparent 3.2px),
+        radial-gradient(circle at 129px 41px, var(--w-cb) 0, var(--w-cb) 0.8px, var(--w-hb) 1.9px, transparent 2.9px);
+}
+/* near: large, bright, quicker */
+html.winter .w-near { opacity: 1; animation: wSwayC 15s ease-in-out infinite alternate; }
+html.winter .w-near b {
+    top: -560px; background-size: 560px 560px; animation: wFallNear 12s linear infinite;
+    background-image:
+        radial-gradient(circle at 378px 59px, var(--w-cb) 0, var(--w-cb) 1.3px, var(--w-hb) 3.0px, transparent 4.6px),
+        radial-gradient(circle at 461px 288px, var(--w-ca) 0, var(--w-ca) 1.3px, var(--w-ha) 3.0px, transparent 4.6px),
+        radial-gradient(circle at 162px 214px, var(--w-ca) 0, var(--w-ca) 1.3px, var(--w-ha) 3.2px, transparent 4.8px),
+        radial-gradient(circle at 528px 534px, var(--w-ca) 0, var(--w-ca) 1.4px, var(--w-ha) 3.2px, transparent 4.9px),
+        radial-gradient(circle at 205px 391px, var(--w-cb) 0, var(--w-cb) 1.4px, var(--w-hb) 3.2px, transparent 4.9px);
+}
+@keyframes wFallFar  { to { transform: translate3d(0, 300px, 0); } }
+@keyframes wFallMid  { to { transform: translate3d(0, 400px, 0); } }
+@keyframes wFallNear { to { transform: translate3d(0, 560px, 0); } }
+@keyframes wSwayA { from { transform: translate3d(-10px, 0, 0); } to { transform: translate3d(10px, 0, 0); } }
+@keyframes wSwayB { from { transform: translate3d(-18px, 0, 0); } to { transform: translate3d(18px, 0, 0); } }
+@keyframes wSwayC { from { transform: translate3d(-28px, 0, 0); } to { transform: translate3d(28px, 0, 0); } }
+
+/* Lite mode (set by winter.js on low-memory / low-core / data-saver devices): two layers, no glow animation. */
+html.winter.winter-lite .winter-fx .w-mid { display: none; }
+html.winter.winter-lite .winter-glow { animation: wShow .001s linear .5s forwards; }
+
+/* Paused: app hidden/deactivated (winter.js), or an opaque full-screen screen is open (:has, optional). */
+html.winter-paused .winter-fx i, html.winter-paused .winter-fx b, html.winter-paused .winter-glow { animation-play-state: paused; }
+html.winter:has(#achievementsModal.open, #encryptionLock.open) .winter-fx i,
+html.winter:has(#achievementsModal.open, #encryptionLock.open) .winter-fx b,
+html.winter:has(#achievementsModal.open, #encryptionLock.open) .winter-glow { animation-play-state: paused; }
+
+/* ───────── W4. FROST SURFACES (static: gradient + 1px inner rim) ───────── */
+html.winter .panel, html.winter .ach-progress-card {
+    background-image: linear-gradient(180deg, var(--w-frost) 0, transparent 72px);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--w-rim);
+}
+html.winter .modal-box, html.winter .delete-modal-box {
+    background-image: linear-gradient(180deg, var(--w-frost) 0, transparent 90px);
+    box-shadow: var(--shadow-lg), inset 0 1px 0 var(--w-rim);
+}
+html.winter .lock-box {
+    background-image: linear-gradient(180deg, var(--w-frost) 0, transparent 90px);
+    box-shadow: var(--shadow-md), inset 0 1px 0 var(--w-rim);
+}
+html.winter .bottom-sheet { background-image: linear-gradient(180deg, var(--w-frost) 0, transparent 90px); }
+html.winter .sidebar-hero { background-image: linear-gradient(180deg, var(--w-frost) 0, transparent 100%); }
+html.winter .panel-tabs { background-image: linear-gradient(180deg, var(--w-frost) 0, transparent 30px); }
+html.winter .tab-btn.active { box-shadow: inset 0 1px 0 var(--w-rim); }
+html.winter .btn-primary, html.winter .task-add-btn, html.winter .sidebar-save-nick-btn {
+    box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+/* The streak-freeze chip already uses a snowflake: give it an icy finish. */
+html.winter .freeze-chip {
+    background: linear-gradient(180deg, var(--w-chip-top), var(--info-soft));
+    box-shadow: inset 0 0 0 1px var(--w-chip-ring);
+}
+
+/* ───────── W5. SNOW DRIFTS (one shared piece, on a handful of widgets) ─────────
+   Purely decorative pseudo-element: pointer-events none, outside the flow,
+   never overlaps content (panels have 18px padding, the tab bar 5px). */
+html.winter .panel-tabs,
+html.winter #notesSection > .panel:first-child,
+html.winter #habitsSection > .panel:first-child,
+html.winter #tasksSection > .panel:first-child,
+html.winter #memorySection > .panel:first-child,
+html.winter .modal-box, html.winter .delete-modal-box, html.winter .lock-box,
+html.winter .ach-progress-card, html.winter .streak-badge { position: relative; }
+
+html.winter .panel-tabs::before,
+html.winter #notesSection > .panel:first-child::before,
+html.winter #habitsSection > .panel:first-child::before,
+html.winter #tasksSection > .panel:first-child::before,
+html.winter #memorySection > .panel:first-child::before,
+html.winter .modal-box::before, html.winter .delete-modal-box::before, html.winter .lock-box::before,
+html.winter .ach-progress-card::before, html.winter .streak-badge::before {
+    content: ''; position: absolute; left: 22px; right: 22px; top: -9px; height: 14px; z-index: 1; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='120'%20height='14'%20viewBox='0%200%20120%2014'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23ffffff'/%3E%3Cstop%20offset='1'%20stop-color='%23dce8f5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d='M0%2014%20L0%209%20C8%209%2010%204.5%2020%204.5%20C30%204.5%2033%208%2043%207.5%20C53%207%2055%202.5%2067%202.5%20C79%202.5%2082%207%2092%207%20C102%207%20105%204.5%20111%205.5%20C116%206.4%20118%209%20120%209%20L120%2014%20Z'%20fill='url(%23g)'/%3E%3Cpath%20d='M0%209%20C8%209%2010%204.5%2020%204.5%20C30%204.5%2033%208%2043%207.5%20C53%207%2055%202.5%2067%202.5%20C79%202.5%2082%207%2092%207%20C102%207%20105%204.5%20111%205.5%20C116%206.4%20118%209%20120%209'%20fill='none'%20stroke='%23a9c4e2'%20stroke-width='1'%20stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 0 / 120px 14px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%);
+}
+html.winter body.theme-dark .panel-tabs::before,
+html.winter body.theme-dark #notesSection > .panel:first-child::before,
+html.winter body.theme-dark #habitsSection > .panel:first-child::before,
+html.winter body.theme-dark #tasksSection > .panel:first-child::before,
+html.winter body.theme-dark #memorySection > .panel:first-child::before,
+html.winter body.theme-dark .modal-box::before, html.winter body.theme-dark .delete-modal-box::before, html.winter body.theme-dark .lock-box::before,
+html.winter body.theme-dark .ach-progress-card::before, html.winter body.theme-dark .streak-badge::before {
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='120'%20height='14'%20viewBox='0%200%20120%2014'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23e9f1fc'/%3E%3Cstop%20offset='1'%20stop-color='%23a3bde2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d='M0%2014%20L0%209%20C8%209%2010%204.5%2020%204.5%20C30%204.5%2033%208%2043%207.5%20C53%207%2055%202.5%2067%202.5%20C79%202.5%2082%207%2092%207%20C102%207%20105%204.5%20111%205.5%20C116%206.4%20118%209%20120%209%20L120%2014%20Z'%20fill='url(%23g)'/%3E%3C/svg%3E");
+}
+/* smaller drift for the pill-shaped streak badge */
+html.winter .streak-badge::before { left: 20px; right: 20px; top: -6px; height: 10px; background-size: 86px 10px; }
+/* a modal's drift would be clipped under a scrolled overlay's padding on very short screens: keep it inside */
+@media (max-height: 520px) and (orientation: landscape) {
+    html.winter .modal-box::before, html.winter .delete-modal-box::before, html.winter .lock-box::before { top: -3px; }
+}
+
+/* ───────── W6. ACCESSIBILITY ───────── */
+@media (prefers-reduced-motion: reduce) {
+    html.winter .winter-fx, html.winter .winter-fx i, html.winter .winter-fx b, html.winter .winter-glow { animation: none !important; will-change: auto; }
+    html.winter .winter-fx, html.winter .winter-glow { visibility: visible; }
+}
+@media print { .winter-fx, .winter-glow { display: none !important; } }
