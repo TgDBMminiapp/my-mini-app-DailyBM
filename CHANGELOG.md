@@ -1,5 +1,30 @@
 # DailyBookimix — changelog
 
+## v10.27 — winter update
+A seasonal visual layer on top of v10.0. No application logic, storage, encryption, API or routing code was changed.
+
+Design
+- Snowfall in three depth layers (small and slow at the back, larger and quicker at the front) with gentle sideways sway.
+- Snow drifts resting on the tab bar, the first card of each tab, dialogs, the achievements summary, the lock screen and the streak badge.
+- Frosted surfaces: a faint icy sheen and a 1px inner highlight on cards, dialogs, the bottom sheet and the sidebar header; an icy finish on the streak-freeze chip; a slow-breathing glow behind the content.
+- Works in both the light and dark themes. Brand orange stays the accent. Snow sits below every dialog, sheet and the sidebar, so it never falls over dialog text.
+
+Performance
+- Only `transform` and `opacity` are animated (compositor-driven); no JavaScript animation loop, no `backdrop-filter`, blur or filters, no images, no libraries. Measured idle cost is the same as v10.0 (0 style recalculations, 0 layouts).
+- The winter layer is not rendered until 0.5 s after load, so it adds nothing to first paint, then fades in.
+- Paused while the app is hidden or deactivated (page visibility and Telegram `deactivated`), and while the achievements or lock screen covers it.
+- Lite mode (two snow layers, still glow) on devices reporting <= 2 GB RAM, <= 2 CPU cores or data-saver.
+- `prefers-reduced-motion`: the same scene, completely still.
+- Added: `css/winter.css` (about 14 KB), `js/winter.js` (about 2 KB), three decorative nodes in `index.html`.
+
+Switching it off
+- Remove `class="winter"` from `<html>` in `index.html` to disable the whole theme; delete the two `winter-*` nodes, the stylesheet link and the script tag to remove it.
+
+Compatibility
+- Storage keys, backup format (`format: 1`) and encryption are unchanged. `appVersion` in new backups reads 10.27. Asset URLs carry `?v=10.27` so Telegram clients fetch the new files.
+
+---
+
 ## v10.0 — audit, stability and redesign
 Fixes
 - Event listeners were attached again every time `diary.init()` re-ran (retry, "start fresh"), so one tap could save a note twice. Listeners are now attached once; data is reloaded on every init.
