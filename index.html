@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="winter">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -16,14 +16,23 @@
     <!-- Fonts are optional: the stylesheet has system-font fallbacks, so a slow or blocked request never delays first paint. -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Syne:wght@700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Syne:wght@700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/styles.css?v=10.27">
-    <link rel="stylesheet" href="css/winter.css?v=10.27">
+    <link rel="stylesheet" href="css/styles.css?v=11.0">
 </head>
 <body>
-
-<!-- v10.27 winter layer: decorative only (see css/winter.css). Remove these two nodes and class="winter" on <html> to switch it off. -->
-<div class="winter-glow" aria-hidden="true"></div>
-<div class="winter-fx" aria-hidden="true"><i class="w-far"><b></b></i><i class="w-mid"><b></b></i><i class="w-near"><b></b></i></div>
+<!-- v11.0 ONYX: shared gradients for the gem icons (kept in the layout, 0x0 — display:none would break gradient references in some WebViews) -->
+<svg class="onyx-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+        <linearGradient id="onyxBody" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ff4b57"/><stop offset=".45" stop-color="#c9142b"/><stop offset="1" stop-color="#5a0412"/>
+        </linearGradient>
+        <linearGradient id="onyxHi" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/>
+        </linearGradient>
+        <linearGradient id="onyxGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffe9ac"/><stop offset=".5" stop-color="#d9a441"/><stop offset="1" stop-color="#8f5f17"/>
+        </linearGradient>
+    </defs>
+</svg>
 
 <!-- ══════════════ ENCRYPTION LOCK SCREEN (v7 — see AUTH ARCHITECTURE comment) ══════════════
      v7 shows a real, interactive screen ONLY in the two cases that genuinely require
@@ -698,18 +707,17 @@
 </div>
 
 
-<script src="js/util.js?v=10.27"></script>
-<script src="js/tg-platform.js?v=10.27"></script>
-<script src="js/encryption.js?v=10.27"></script>
-<script src="js/storage.js?v=10.27"></script>
-<script src="js/translations.js?v=10.27"></script>
-<script src="js/action-log.js?v=10.27"></script>
-<script src="js/task-manager.js?v=10.27"></script>
-<script src="js/diary.js?v=10.27"></script>
-<script src="js/sidebar.js?v=10.27"></script>
-<script src="js/achievements.js?v=10.27"></script>
-<script src="js/backup.js?v=10.27"></script>
-<script src="js/boot.js?v=10.27"></script>
-<script src="js/winter.js?v=10.27"></script>
+<script src="js/util.js?v=11.0"></script>
+<script src="js/tg-platform.js?v=11.0"></script>
+<script src="js/encryption.js?v=11.0"></script>
+<script src="js/storage.js?v=11.0"></script>
+<script src="js/translations.js?v=11.0"></script>
+<script src="js/action-log.js?v=11.0"></script>
+<script src="js/task-manager.js?v=11.0"></script>
+<script src="js/diary.js?v=11.0"></script>
+<script src="js/sidebar.js?v=11.0"></script>
+<script src="js/achievements.js?v=11.0"></script>
+<script src="js/backup.js?v=11.0"></script>
+<script src="js/boot.js?v=11.0"></script>
 </body>
 </html>
