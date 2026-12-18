@@ -4,7 +4,8 @@
 //
 //  FILE FORMAT (JSON, "format": 1)
 //    { app, format, appVersion, exportedAt, data: {
-//        notes[], habits[], memories[],
+//        notes[], habits[], memories[]   (v11.0: each memory may carry `rating`, an integer 1..10 or null;
+//                                         absent in v10.0 and older backups → unrated; never set on relationships),
 //        settings{lang,theme,nickname},
 //        streak{fireStreak,lastActiveDate,streakLog,
 //               freezeCount,freezeMonth,freezeLog}   (freeze fields new in v9.3,
@@ -34,7 +35,7 @@
 const BackupManager = {
     APP_ID: 'dailybookimix',
     FORMAT_VERSION: 1,
-    APP_VERSION: '10.27',
+    APP_VERSION: '11.0',
     MAX_FILE_BYTES: 10 * 1024 * 1024,
 
     _busy: false,
@@ -66,7 +67,7 @@ const BackupManager = {
             data: JSON.parse(JSON.stringify({
                 notes: diary.notes,
                 habits: diary.habits,
-                memories: diary.memories,
+                memories: diary.memories.map(m => ({ ...m, rating: diary._ratingOf(m) })),
                 settings: { lang: diary.lang, theme: diary.theme, nickname: SidebarUI.profile.nickname || '' },
                 streak: {
                     fireStreak: diary.fireStreak, lastActiveDate: diary.lastActiveDate, streakLog: diary.streakLog,
@@ -214,6 +215,7 @@ const BackupManager = {
             [diary.t('bk-notes'), String(d.notes.length)],
             [diary.t('bk-habits'), String(d.habits.length)],
             [diary.t('bk-memories'), String(d.memories.length)],
+            [diary.t('bk-rated'), String(d.memories.filter(m => m.rating !== null).length)],
             [diary.t('bk-task-days'), String(Object.keys(d.tasks.days).length)],
         ];
         const when = parsed.exportedAt ? new Date(parsed.exportedAt) : null;
@@ -232,6 +234,14 @@ const BackupManager = {
     _date(v) { if (typeof v !== 'string' || !this._DATE_RE.test(v)) throw new Error('bad date'); return v; },
     _optDate(v) { return v == null || v === '' ? null : this._date(v); },
     _arr(v) { if (!Array.isArray(v)) throw new Error('not array'); return v; },
+    /** v11.0 ONYX rating. Lenient by design: anything that is not a whole number 1..10 (missing in v10.0 backups,
+     *  fractional, out of range, wrong type) or that sits on a relationship becomes null (unrated) instead of
+     *  rejecting an otherwise good backup. */
+    _rating(m) {
+        const r = m.rating;
+        if (m.type === 'relations') return null;
+        return Number.isInteger(r) && r >= 1 && r <= 10 ? r : null;
+    },
 
     _uniqueIds(list) {
         const seen = new Set();
@@ -269,6 +279,7 @@ const BackupManager = {
                 startDate: this._optDate(m.startDate) || '', endDate: this._optDate(m.endDate),
                 notes: this._optStr(m.notes), partnerName: this._optStr(m.partnerName, 2000),
                 date: this._optStr(m.date, 100), pinned: this._bool(m.pinned),
+                rating: this._rating(m),
                 events: (m.events == null ? [] : this._arr(m.events)).map(ev => {
                     if (!this._isObj(ev)) throw new Error('bad event');
                     return { date: this._date(ev.date), desc: this._optStr(ev.desc, 20000) };

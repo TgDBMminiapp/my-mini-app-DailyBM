@@ -3,6 +3,24 @@
 // ================================================================
 const T = {
     en: {
+        // ── v11.0: ONYX personal rating (Archive) ──
+        'onyx-title': 'ONYX rating',
+        'onyx-name': 'ONYX',
+        'onyx-unrated': 'Not rated',
+        'onyx-unrated-sub': 'No rating yet',
+        'onyx-hint': 'Only you see your rating. Tap a gem: 1 to 10.',
+        'onyx-remove': 'Remove rating',
+        'onyx-aria-group': 'Your ONYX rating from 1 to 10',
+        'onyx-aria-set': 'Rate {n} out of 10: {label}',
+        'onyx-aria-badge': 'ONYX rating: {n} out of 10 ({label})',
+        'onyx-aria-badge-none': 'Not rated yet',
+        'onyx-l1': 'Awful', 'onyx-l2': 'Very poor', 'onyx-l3': 'Poor', 'onyx-l4': 'Weak', 'onyx-l5': 'Average',
+        'onyx-l6': 'Decent', 'onyx-l7': 'Good', 'onyx-l8': 'Great', 'onyx-l9': 'Excellent', 'onyx-l10': 'Masterpiece',
+        'toast-onyx-set': '💎 Rated {n}/10',
+        'toast-onyx-removed': 'Rating removed',
+        'err-onyx-save': '❌ The rating could not be saved — please try again',
+        'bk-rated': 'Rated entries',
+        'act-memory_rated': 'Rated an archive entry',
         // ── v9.2: data export/import + action history ──
         'sb-lbl-data': 'Data',
         'sb-item-export': 'Export data',
@@ -250,6 +268,24 @@ const T = {
         'mkPersistFailedToast': '⚠️ Couldn\u2019t save the key on this device — you may need the code again next launch',
     },
     ru: {
+        // ── v11.0: личная оценка ОНИКС (Архив) ──
+        'onyx-title': 'Рейтинг ОНИКС',
+        'onyx-name': 'ОНИКС',
+        'onyx-unrated': 'Без оценки',
+        'onyx-unrated-sub': 'Оценки пока нет',
+        'onyx-hint': 'Оценку видишь только ты. Нажми на камень: 1–10.',
+        'onyx-remove': 'Убрать оценку',
+        'onyx-aria-group': 'Твоя оценка ОНИКС от 1 до 10',
+        'onyx-aria-set': 'Поставить {n} из 10: {label}',
+        'onyx-aria-badge': 'Оценка ОНИКС: {n} из 10 ({label})',
+        'onyx-aria-badge-none': 'Оценки пока нет',
+        'onyx-l1': 'Ужасно', 'onyx-l2': 'Очень плохо', 'onyx-l3': 'Плохо', 'onyx-l4': 'Слабо', 'onyx-l5': 'Средне',
+        'onyx-l6': 'Неплохо', 'onyx-l7': 'Хорошо', 'onyx-l8': 'Отлично', 'onyx-l9': 'Великолепно', 'onyx-l10': 'Шедевр',
+        'toast-onyx-set': '💎 Оценка {n}/10',
+        'toast-onyx-removed': 'Оценка убрана',
+        'err-onyx-save': '❌ Не удалось сохранить оценку — попробуй ещё раз',
+        'bk-rated': 'Оценено записей',
+        'act-memory_rated': 'Оценена запись архива',
         // ── v9.2: data export/import + action history ──
         'sb-lbl-data': 'Данные',
         'sb-item-export': 'Экспорт данных',

@@ -42,6 +42,8 @@ const diary = {
     _tab:           'notes',
 
     t(key) { return (T[this.lang] || T.en)[key] || key; },
+    /** t() with {placeholder} substitution. */
+    tf(key, vars) { let out = this.t(key); for (const k in vars) out = out.split('{' + k + '}').join(String(vars[k])); return out; },
     today() { return Util.localDateStr(); }, // FIX: was toISOString() (UTC) — see Util comment
 
     fmtDate(d) {
@@ -431,13 +433,21 @@ const diary = {
         const list = type === 'note' ? this.notes : type === 'habit' ? this.habits : this.memories;
         const item = list.find(x => x.id === id);
         if (!item) return;
-        item.pinned = !item.pinned;
+        const wasPinned = !!item.pinned;
+        const prevOrder = list.slice();
+        item.pinned = !wasPinned;
         const sorted = this._sortPinned(list);
         let ok;
         if (type === 'note')   { this.notes    = sorted; ok = await this.saveNotes(); }
         if (type === 'habit')  { this.habits   = sorted; ok = await this.saveHabits(); }
         if (type === 'memory') { this.memories = sorted; ok = await this.saveMemories(); }
-        if (ok) this.toast(item.pinned ? this.t('toast-pinned') : this.t('toast-unpinned'));
+        if (ok) { this.toast(item.pinned ? this.t('toast-pinned') : this.t('toast-unpinned')); return; }
+        // v11.0 FIX: a failed write used to leave the card pinned/moved on screen while the toast said "failed to save".
+        // Put the flag and the order back so the screen shows what is actually stored.
+        item.pinned = wasPinned;
+        if (type === 'note')   { this.notes    = prevOrder; this.renderNotes(); }
+        if (type === 'habit')  { this.habits   = prevOrder; this.renderHabits(); }
+        if (type === 'memory') { this.memories = prevOrder; this.renderMemories(); }
     },
 
     toggleNoteDetail(id)   { this.openNoteDetail   = this.openNoteDetail   === id ? null : id; this.renderNotes(); },
@@ -829,7 +839,7 @@ const diary = {
 
     async saveMemory(e) {
         e.preventDefault();
-        if (this._submitting.memory) return;
+        if (this._submitting.memory || this._ratingBusy) return;
         const idRaw  = document.getElementById('memoryId').value;
         const id     = idRaw ? +idRaw : Date.now();
         const title  = document.getElementById('memoryTitle').value.trim();
@@ -852,7 +862,9 @@ const diary = {
                 notes, partnerName: partner,
                 events: existing ? existing.events : [],
                 date: new Date().toLocaleString(this.lang === 'ru' ? 'ru-RU' : 'en-GB'),
-                pinned: existing ? existing.pinned : false
+                pinned: existing ? existing.pinned : false,
+                // v11.0: the ONYX rating belongs to the record. Editing keeps it; relationships never carry one.
+                rating: type === 'relations' ? null : this._ratingOf(existing)
             };
             const idx = this.memories.findIndex(m => m.id === id);
             const isNewMemory = idx < 0;
@@ -1012,6 +1024,163 @@ const diary = {
         this.renderMemories();
     },
 
+    // ───────── ONYX personal rating (v11.0) ─────────
+    // The score lives on the Archive record itself (`rating`: integer 1..10, or null/absent = unrated), so it
+    // is persisted, sharded, encrypted and backed up exactly like the rest of the record. It is personal:
+    // nothing is aggregated or shared. Relationship entries never carry one.
+    ONYX_MAX: 10,
+    _ratingBusy: false,
+
+    /** The valid rating of an Archive record, or null. Records saved before v11.0 have no field. */
+    _ratingOf(m) {
+        if (!m || m.type === 'relations') return null;
+        const r = m.rating;
+        return Number.isInteger(r) && r >= 1 && r <= this.ONYX_MAX ? r : null;
+    },
+    /** Original gem artwork (inline SVG so it is crisp at any size and themeable). Static markup, no user data. */
+    _onyxGemSvg() {
+        return '<svg class="onyx-svg" viewBox="0 0 44 52" aria-hidden="true" focusable="false">' +
+            '<path class="og-body" d="M22 1.5 42.5 26 22 50.5 1.5 26Z"/>' +
+            '<path class="og-hi" d="M22 1.5 1.5 26l13.5 2.4L22 12.5Z"/>' +
+            '<path class="og-lo" d="M22 50.5 42.5 26l-13 1-7.5 10Z"/>' +
+            '<path class="og-line" d="M1.5 26 15 28.4 22 12.5 29.5 27 42.5 26M15 28.4 22 50.5M29.5 27 22 50.5"/>' +
+            '<path class="og-edge" d="M22 1.5 42.5 26 22 50.5 1.5 26Z"/></svg>';
+    },
+    _onyxLabel(n) { return this.t('onyx-l' + n); },
+
+    /** Compact indicator for the card header: "💎 8/10", or a quiet "Not rated". */
+    _onyxBadgeHtml(m) {
+        const r = this._ratingOf(m);
+        if (r === null) {
+            return `<span class="onyx-badge is-empty" role="img" aria-label="${Util.escHtml(this.t('onyx-aria-badge-none'))}"><span class="onyx-ico">${this._onyxGemSvg()}</span><span aria-hidden="true">${Util.escHtml(this.t('onyx-unrated'))}</span></span>`;
+        }
+        const label = this.tf('onyx-aria-badge', { n: r, label: this._onyxLabel(r) });
+        return `<span class="onyx-badge${r >= 9 ? ' is-top' : ''}" role="img" aria-label="${Util.escHtml(label)}"><span class="onyx-ico is-lit">${this._onyxGemSvg()}</span><b aria-hidden="true">${r}</b><i aria-hidden="true">/${this.ONYX_MAX}</i></span>`;
+    },
+
+    /** Rating control shown inside an expanded card: 10 gems (two rows of five), score, label, remove action. */
+    _onyxPanelHtml(m) {
+        const id = Number(m.id);
+        const r = this._ratingOf(m);
+        let gems = '';
+        for (let n = 1; n <= this.ONYX_MAX; n++) {
+            const cur = n === r, lit = r !== null && n <= r;
+            const aria = this.tf('onyx-aria-set', { n, label: this._onyxLabel(n) });
+            gems += `<button type="button" class="onyx-gem-btn${lit ? ' is-lit' : ''}${cur ? ' is-current' : ''}" data-n="${n}" aria-pressed="${cur}" aria-label="${Util.escHtml(aria)}" tabindex="${(r === null ? n === 1 : cur) ? 0 : -1}" onclick="diary.setMemoryRating(${id},${n},event)">${this._onyxGemSvg()}<span class="onyx-num" aria-hidden="true">${n}</span></button>`;
+        }
+        return `
+        <div class="onyx-panel" role="group" aria-label="${Util.escHtml(this.t('onyx-aria-group'))}">
+            <div class="onyx-head">
+                <img class="onyx-emblem" src="img/onyx-gem.webp" alt="" width="22" height="41" loading="lazy" decoding="async">
+                <div class="onyx-titles">
+                    <div class="onyx-title">${Util.escHtml(this.t('onyx-title'))}</div>
+                    <div class="onyx-sub" data-onyx="sub" aria-live="polite">${Util.escHtml(r === null ? this.t('onyx-unrated-sub') : this._onyxLabel(r))}</div>
+                </div>
+                <div class="onyx-score${r === null ? ' is-empty' : ''}" data-onyx="score" aria-hidden="true">${r === null ? '–' : r}<small>/${this.ONYX_MAX}</small></div>
+            </div>
+            <div class="onyx-picker">${gems}</div>
+            <div class="onyx-foot">
+                <span class="onyx-hint">${Util.escHtml(this.t('onyx-hint'))}</span>
+                <button type="button" class="btn-ghost btn-sm onyx-remove${r === null ? ' is-off' : ''}" data-onyx="remove"${r === null ? ' disabled aria-hidden="true" tabindex="-1"' : ''} onclick="diary.clearMemoryRating(${id},event)">${Util.escHtml(this.t('onyx-remove'))}</button>
+            </div>
+        </div>`;
+    },
+
+    /** Updates one card's rating UI in place (no re-render: focus, scroll and open state stay put).
+     *  `prev` is the rating before the change and drives which gems animate; null prev with animate=false = no animation. */
+    _patchRating(id, prev, animate) {
+        const card = document.querySelector(`#memoriesList [data-mem-id="${Number(id)}"]`);
+        const m = this.memories.find(x => x.id === id);
+        if (!card || !m) return;
+        const r = this._ratingOf(m);
+        const slot = card.querySelector('.onyx-badge-slot');
+        if (slot) slot.innerHTML = this._onyxBadgeHtml(m);
+        const panel = card.querySelector('.onyx-panel');
+        if (!panel) return;
+        const hadFocus = panel.contains(document.activeElement);
+        panel.classList.toggle('is-busy', this._ratingBusy);
+        panel.querySelectorAll('.onyx-gem-btn').forEach(b => {
+            const n = Number(b.dataset.n);
+            const lit = r !== null && n <= r;
+            b.classList.toggle('is-lit', lit);
+            b.classList.toggle('is-current', n === r);
+            b.setAttribute('aria-pressed', String(n === r));
+            b.tabIndex = (r === null ? n === 1 : n === r) ? 0 : -1;
+            b.classList.remove('just-lit');
+            if (animate && lit && !(prev !== null && n <= prev)) {
+                b.style.setProperty('--d', ((n - (prev || 0) - 1) * 28) + 'ms');
+                void b.offsetWidth; // restart the animation if it already ran once
+                b.classList.add('just-lit');
+            }
+        });
+        const sub = panel.querySelector('[data-onyx="sub"]');
+        if (sub) sub.textContent = r === null ? this.t('onyx-unrated-sub') : this._onyxLabel(r);
+        const score = panel.querySelector('[data-onyx="score"]');
+        if (score) { score.classList.toggle('is-empty', r === null); score.firstChild.nodeValue = r === null ? '–' : String(r); }
+        // The button keeps its space while unrated (visibility, not display) so the panel never changes height.
+        const rm = panel.querySelector('[data-onyx="remove"]');
+        if (rm) {
+            rm.classList.toggle('is-off', r === null);
+            rm.disabled = r === null;
+            if (r === null) { rm.setAttribute('aria-hidden', 'true'); rm.tabIndex = -1; } else { rm.removeAttribute('aria-hidden'); rm.removeAttribute('tabindex'); }
+        }
+        if (hadFocus && !panel.contains(document.activeElement)) {
+            const t = panel.querySelector('.onyx-gem-btn[tabindex="0"]');
+            if (t) t.focus({ preventScroll: true });
+        }
+    },
+
+    setMemoryRating(id, n, event) {
+        if (event) event.stopPropagation();
+        const v = Number(n);
+        if (!Number.isInteger(v) || v < 1 || v > this.ONYX_MAX) return Promise.resolve(false);
+        return this._commitRating(Number(id), v);
+    },
+    clearMemoryRating(id, event) {
+        if (event) event.stopPropagation();
+        return this._commitRating(Number(id), null);
+    },
+
+    /** Optimistic update with a real write behind it. If the write fails the record and the screen go back to
+     *  the previous rating and the person is told — a success message is only shown after the data is stored. */
+    async _commitRating(id, value) {
+        if (this._ratingBusy || this._submitting.memory) return false;
+        const m = this.memories.find(x => x.id === id);
+        if (!m || m.type === 'relations') return false;
+        const prev = this._ratingOf(m);
+        if (prev === value) return false;
+        const had = Object.prototype.hasOwnProperty.call(m, 'rating'), prevRaw = m.rating;
+        this._ratingBusy = true;
+        m.rating = value;
+        this._patchRating(id, prev, true);
+        let ok = false;
+        try {
+            await StorageManager.saveCollection('memories', this.memories);
+            ok = true;
+        } catch (e) {
+            DBLog.error('Storage', 'The rating could not be saved.', e);
+        }
+        if (!ok) { if (had) m.rating = prevRaw; else delete m.rating; }
+        this._ratingBusy = false;
+        this._patchRating(id, value, false);
+        if (!ok) { this.toast(this.t('err-onyx-save'), 'error'); return false; }
+        ActionLog.record('memory_rated');
+        this.toast(value === null ? this.t('toast-onyx-removed') : this.tf('toast-onyx-set', { n: value }));
+        return true;
+    },
+
+    /** Arrow / Home / End move focus between gems (roving tabindex); Enter / Space select via the native button click. */
+    _onyxKeyNav(btn, key) {
+        const btns = Array.from(btn.closest('.onyx-picker').querySelectorAll('.onyx-gem-btn'));
+        let i = btns.indexOf(btn);
+        const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 5, ArrowUp: -5 }[key];
+        if (key === 'Home') i = 0; else if (key === 'End') i = btns.length - 1;
+        else if (step) i = Math.min(btns.length - 1, Math.max(0, i + step));
+        btns.forEach(b => { b.tabIndex = -1; });
+        btns[i].tabIndex = 0;
+        btns[i].focus();
+    },
+
     renderMemories() {
         const container = document.getElementById('memoriesList');
         const searchRaw = document.getElementById('memoriesSearch').value || '';
@@ -1059,14 +1228,15 @@ const diary = {
                     ${m.endDate ? dateBox('mem-date-to', m.endDate) : ''}
                 </div>` : '';
             return `
-            <div class="record-card mem-card mem-t-${type} ${m.pinned ? 'pinned' : ''}" style="--i:${Math.min(i, 8)}" role="button" tabindex="0" aria-expanded="${isOpen}" onclick="diary.toggleMemoryDetail(${id})">
+            <div class="record-card mem-card mem-t-${type} ${m.pinned ? 'pinned' : ''}" data-mem-id="${id}" style="--i:${Math.min(i, 8)}" role="button" tabindex="0" aria-expanded="${isOpen}" onclick="diary.toggleMemoryDetail(${id})">
                 ${m.pinned ? '<span class="pin-badge" aria-hidden="true">📌</span>' : ''}
-                <div class="mem-top"><span class="mem-chip">${this.t('type-' + type)}</span></div>
+                <div class="mem-top"><span class="mem-chip">${this.t('type-' + type)}</span><span class="onyx-badge-slot">${this._onyxBadgeHtml(m)}</span></div>
                 <h3 class="mem-title">${title}</h3>
                 ${dates}
                 ${notes ? `<div class="mem-notes${isOpen ? ' open' : ''}">${notes}</div>` : ''}
                 ${isOpen ? `
                 <div class="detail-panel" onclick="event.stopPropagation()">
+                    ${this._onyxPanelHtml(m)}
                     <div class="action-row">
                         <button type="button" class="btn-ghost btn-sm" onclick="diary.editMemory(${id},event)">${this.t('lbl-edit')}</button>
                         <button type="button" class="btn-ghost btn-sm" onclick="diary.togglePin('memory',${id},event)">${pinLabel}</button>
@@ -1487,6 +1657,9 @@ const diary = {
 
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') { this.closeTopOverlay(); return; }
+            if (e.target && e.target.matches && e.target.matches('.onyx-gem-btn') && ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
+                e.preventDefault(); this._onyxKeyNav(e.target, e.key); return;
+            }
             // Cards are role="button" divs: make Enter / Space behave like a click when the card itself is focused.
             if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('.record-card, .rel-card, .sheet-option, .sidebar-item, .lock-link')) {
                 e.preventDefault(); e.target.click();

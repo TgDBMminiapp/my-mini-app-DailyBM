@@ -16,7 +16,7 @@
 //  the app is backgrounded/closed). Capped at MAX_ENTRIES.
 // ================================================================
 
-/** @typedef {'note_created'|'note_updated'|'note_deleted'|'habit_created'|'habit_updated'|'habit_deleted'|'habit_checked'|'habit_unchecked'|'memory_created'|'memory_updated'|'memory_deleted'|'task_created'|'task_completed'|'task_deleted'|'settings_opened'|'theme_changed'|'language_changed'|'data_exported'|'data_imported'} ActionCode */
+/** @typedef {'note_created'|'note_updated'|'note_deleted'|'habit_created'|'habit_updated'|'habit_deleted'|'habit_checked'|'habit_unchecked'|'memory_created'|'memory_updated'|'memory_deleted'|'memory_rated'|'task_created'|'task_completed'|'task_deleted'|'settings_opened'|'theme_changed'|'language_changed'|'data_exported'|'data_imported'} ActionCode */
 /** @typedef {{ t: number, a: ActionCode }} ActionEntry */
 
 const ActionLog = {
@@ -28,7 +28,7 @@ const ActionLog = {
     ACTION_CODES: [
         'note_created', 'note_updated', 'note_deleted',
         'habit_created', 'habit_updated', 'habit_deleted', 'habit_checked', 'habit_unchecked',
-        'memory_created', 'memory_updated', 'memory_deleted',
+        'memory_created', 'memory_updated', 'memory_deleted', 'memory_rated',
         'task_created', 'task_completed', 'task_deleted',
         'settings_opened', 'theme_changed', 'language_changed',
         'data_exported', 'data_imported',
