@@ -34,6 +34,9 @@
     --shadow-md: 0 6px 20px rgba(60, 40, 20, .09);
     --shadow-lg: 0 18px 48px rgba(40, 26, 12, .22);
     --mark: rgba(250, 204, 21, .45);
+    /* ONYX (v11.0) */
+    --onyx-text: #b3122a; --onyx-off-body: #ece3d6; --onyx-off-line: rgba(70, 48, 24, .14); --onyx-off-edge: rgba(70, 48, 24, .30);
+    --onyx-glow: rgba(201, 20, 43, .38);
     --radius-s: 10px; --radius-m: 14px; --radius-l: 18px; --radius-xl: 24px;
     --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --font-display: 'Syne', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -70,6 +73,8 @@ body.theme-dark {
     --shadow-md: 0 8px 24px rgba(0, 0, 0, .4);
     --shadow-lg: 0 20px 56px rgba(0, 0, 0, .6);
     --mark: rgba(252, 196, 25, .35);
+    --onyx-text: #ff8a93; --onyx-off-body: #2b3040; --onyx-off-line: rgba(255, 255, 255, .10); --onyx-off-edge: rgba(255, 255, 255, .24);
+    --onyx-glow: rgba(255, 75, 87, .42);
     color-scheme: dark;
 }
 
@@ -282,7 +287,7 @@ input[type="search"].fi::-webkit-search-cancel-button { -webkit-appearance: none
 .habit-countdown-value { font-size: 14px; font-weight: 800; color: var(--accent-text); font-variant-numeric: tabular-nums; }
 
 /* archive */
-.mem-top { margin-bottom: 8px; }
+.mem-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; min-height: 22px; }
 .mem-chip { display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; background: var(--surface-3); color: var(--text-2); }
 .mem-t-book .mem-chip { background: var(--warning-soft); color: var(--warning); }
 .mem-t-movie .mem-chip { background: var(--danger-soft); color: var(--danger); }
@@ -297,6 +302,73 @@ input[type="search"].fi::-webkit-search-cancel-button { -webkit-appearance: none
 .mem-date-arrow { color: var(--muted); }
 .mem-notes { margin-top: 10px; font-size: 14px; color: var(--text-2); line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mem-notes.open { display: block; -webkit-line-clamp: unset; overflow: visible; }
+
+/* ───────── ONYX personal rating (v11.0) ─────────
+   Original gem identity: a faceted crimson stone with a gold edge, drawn in inline SVG.
+   Lit gems = score reached; the number is ALWAYS printed (never colour-only). */
+.onyx-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.onyx-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.og-body { fill: var(--onyx-off-body); }
+.og-hi   { fill: rgba(255, 255, 255, .06); }
+.og-lo   { fill: rgba(0, 0, 0, .07); }
+.og-line { fill: none; stroke: var(--onyx-off-line); stroke-width: .8; stroke-linejoin: round; stroke-linecap: round; }
+.og-edge { fill: none; stroke: var(--onyx-off-edge); stroke-width: 1.6; stroke-linejoin: round; }
+.is-lit .og-body { fill: url(#onyxBody); }
+.is-lit .og-hi   { fill: url(#onyxHi); }
+.is-lit .og-lo   { fill: rgba(40, 0, 8, .40); }
+.is-lit .og-line { stroke: rgba(255, 228, 170, .55); }
+.is-lit .og-edge { stroke: url(#onyxGold); }
+
+/* compact badge on the (collapsed) card */
+.onyx-badge { display: inline-flex; align-items: center; gap: 5px; flex: none; color: var(--onyx-text); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.onyx-badge .onyx-ico { width: 15px; height: 18px; flex: none; }
+.onyx-badge b { font-size: 15px; font-weight: 800; }
+.onyx-badge i { font-style: normal; font-size: 11px; color: var(--muted); font-weight: 700; margin-left: -2px; }
+.onyx-badge.is-empty { color: var(--muted); font-size: 11px; font-weight: 700; opacity: .85; }
+.onyx-badge.is-empty .onyx-ico { opacity: .75; }
+.onyx-badge.is-top .onyx-ico { filter: drop-shadow(0 0 4px var(--onyx-glow)); }
+
+/* expanded panel */
+.onyx-panel { padding: 12px; border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--border); }
+.onyx-panel.is-busy { pointer-events: none; }
+.onyx-panel.is-busy .onyx-picker { opacity: .7; }
+.onyx-head { display: flex; align-items: center; gap: 10px; }
+.onyx-emblem { width: 22px; height: auto; flex: none; border-radius: 0; filter: drop-shadow(0 2px 6px var(--onyx-glow)); }
+.onyx-titles { min-width: 0; flex: 1; }
+.onyx-title { font-family: var(--font-display); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--onyx-text); }
+.onyx-sub { font-size: 13px; font-weight: 700; color: var(--text-2); overflow-wrap: anywhere; }
+.onyx-score { flex: none; font-size: 24px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text); }
+.onyx-score small { font-size: 13px; font-weight: 700; color: var(--muted); }
+.onyx-score.is-empty { color: var(--muted); }
+.onyx-picker { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 4px; margin-top: 12px; transition: opacity .15s ease; }
+.onyx-gem-btn {
+    position: relative; display: block; width: 100%; max-width: 54px; justify-self: center; aspect-ratio: 44 / 52; min-height: 44px;
+    padding: 2px; margin: 0; border: 0; background: none; cursor: pointer; border-radius: 10px;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-appearance: none; appearance: none;
+}
+.onyx-gem-btn .onyx-svg { transition: transform .14s var(--ease), filter .2s ease; transform-origin: 50% 55%; }
+.onyx-gem-btn:active .onyx-svg { transform: scale(.88); }
+.onyx-gem-btn.is-current .onyx-svg { transform: scale(1.07); filter: drop-shadow(0 0 7px var(--onyx-glow)); }
+.onyx-gem-btn.is-current:active .onyx-svg { transform: scale(.95); }
+.onyx-num {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-bottom: 1px;
+    font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; color: var(--text-2); pointer-events: none;
+}
+.onyx-gem-btn.is-lit .onyx-num { color: #fff; text-shadow: 0 1px 2px rgba(60, 0, 10, .75); }
+.onyx-gem-btn.just-lit .onyx-svg { animation: onyxLit .44s var(--ease) both; animation-delay: var(--d, 0ms); }
+@keyframes onyxLit { 0% { transform: scale(.6); opacity: .35; } 60% { transform: scale(1.16); opacity: 1; } 100% { transform: scale(1); } }
+.onyx-gem-btn.just-lit.is-current .onyx-svg { animation-name: onyxLitCur; }
+@keyframes onyxLitCur { 0% { transform: scale(.6); opacity: .35; } 60% { transform: scale(1.22); opacity: 1; } 100% { transform: scale(1.07); } }
+.onyx-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; min-height: 36px; }
+.onyx-remove { white-space: nowrap; }
+.onyx-hint { font-size: 12px; line-height: 1.4; color: var(--muted); font-weight: 600; flex: 1; min-width: 0; }
+.onyx-remove { flex: none; }
+.onyx-remove.is-off { visibility: hidden; }
+@media (hover: hover) {
+    .onyx-gem-btn:hover .onyx-svg { transform: translateY(-1px) scale(1.05); }
+    .onyx-gem-btn.is-current:hover .onyx-svg { transform: translateY(-1px) scale(1.1); }
+}
+@media (max-width: 340px) { .onyx-panel { padding: 10px 8px; } .onyx-picker { column-gap: 0; } .onyx-num { font-size: 13px; } .onyx-hint { font-size: 11px; } .onyx-foot { flex-direction: column; align-items: stretch; gap: 8px; } .onyx-remove { width: 100%; } }
 
 /* relationship card */
 .rel-card { padding: 0; overflow: visible; }
