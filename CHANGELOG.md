@@ -1,27 +1,27 @@
 # DailyBookimix — changelog
 
-## v10.27 — winter update
-A seasonal visual layer on top of v10.0. No application logic, storage, encryption, API or routing code was changed.
+## v11.0 — ONYX rating system
+New
+- **ONYX / ОНИКС personal rating (1–10) in the Archive.** Every Book, Movie, Series, Game and Other entry can carry your own score. Relationship entries never get one. Open a card to see the ONYX panel: ten faceted crimson-and-gold gems (two rows of five, each with its number printed inside), the score as `8/10`, a word label (Awful … Masterpiece / Ужасно … Шедевр) and a "Remove rating" action. Collapsed cards show a compact `💎 8/10` badge, or a quiet "Not rated". The score is always shown as a number; colour is never the only signal.
+- The gem artwork is original: inline SVG (crisp at any size, themed for Classic Orange and Midnight Dark) plus one new asset, `img/onyx-gem.webp`, cut from the supplied reference image. No third-party images, fonts or libraries were added.
+- The rating is a personal field of the Archive record (`rating`: integer 1–10, or `null`/absent = unrated). It is stored, sharded, encrypted and synced exactly like the rest of the record. There are no community or average ratings.
+- Editing an entry keeps its rating; changing its category keeps it too (except switching to *Relationship*, which cannot be rated and therefore drops it). Records saved by v10.0 and earlier load unchanged as "not rated" — nothing is rewritten on upgrade.
+- Rating is optimistic but honest: the screen updates instantly, and if the write fails the previous rating is restored and an error is shown. "Rated" is only announced after the data is stored.
+- Accessibility: every gem is a labelled button (`aria-pressed`, "Rate 8 out of 10: Great"), arrow keys / Home / End move between gems, Enter / Space selects, focus is kept after selecting, reduced-motion is respected.
+- English and Russian for every new string (`onyx-*`, `toast-onyx-*`, `err-onyx-save`, `bk-rated`, `act-memory_rated`). The action history gets a new "Rated an archive entry" entry (still just a code and a time, never content).
 
-Design
-- Snowfall in three depth layers (small and slow at the back, larger and quicker at the front) with gentle sideways sway.
-- Snow drifts resting on the tab bar, the first card of each tab, dialogs, the achievements summary, the lock screen and the streak badge.
-- Frosted surfaces: a faint icy sheen and a 1px inner highlight on cards, dialogs, the bottom sheet and the sidebar header; an icy finish on the streak-freeze chip; a slow-breathing glow behind the content.
-- Works in both the light and dark themes. Brand orange stays the accent. Snow sits below every dialog, sheet and the sidebar, so it never falls over dialog text.
+Backup
+- New backups carry each entry's `rating` (`null` when unrated). Backup `format` is still `1`; `appVersion` reads 11.0.
+- Importing a v10.0 (or older) backup works unchanged: entries without a rating become unrated. Invalid values in a hand-edited file (fractions, 0, 11, strings, a rating on a relationship) become "unrated" instead of rejecting the whole file. The import confirmation now also shows how many entries are rated.
 
-Performance
-- Only `transform` and `opacity` are animated (compositor-driven); no JavaScript animation loop, no `backdrop-filter`, blur or filters, no images, no libraries. Measured idle cost is the same as v10.0 (0 style recalculations, 0 layouts).
-- The winter layer is not rendered until 0.5 s after load, so it adds nothing to first paint, then fades in.
-- Paused while the app is hidden or deactivated (page visibility and Telegram `deactivated`), and while the achievements or lock screen covers it.
-- Lite mode (two snow layers, still glow) on devices reporting <= 2 GB RAM, <= 2 CPU cores or data-saver.
-- `prefers-reduced-motion`: the same scene, completely still.
-- Added: `css/winter.css` (about 14 KB), `js/winter.js` (about 2 KB), three decorative nodes in `index.html`.
+Fixes
+- Pinning or unpinning a note, habit or Archive entry when the write failed left the card pinned (and moved to the top) on screen while the toast said "Failed to save". The flag and the order are now rolled back so the screen matches what is stored.
 
-Switching it off
-- Remove `class="winter"` from `<html>` in `index.html` to disable the whole theme; delete the two `winter-*` nodes, the stylesheet link and the script tag to remove it.
+Versioning
+- `BackupManager.APP_VERSION` and every `?v=` asset parameter in `index.html` are 11.0.
 
-Compatibility
-- Storage keys, backup format (`format: 1`) and encryption are unchanged. `appVersion` in new backups reads 10.27. Asset URLs carry `?v=10.27` so Telegram clients fetch the new files.
+Known limits
+- Telegram-native behaviour (CloudStorage sync, Android/iOS WebView rendering, BackButton) could not be exercised outside Telegram; see the release notes in the delivery message for what was and was not tested.
 
 ---
 
